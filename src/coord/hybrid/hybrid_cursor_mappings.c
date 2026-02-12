@@ -211,8 +211,8 @@ void HybridKnnCommandModifier(MRCommand *cmd, size_t numShards, void *privateDat
     if (!privateData || !cmd) {
         return;
     }
-    processCursorMappingCallbackContext *ctx = (processCursorMappingCallbackContext *)privateData;
-    HybridKnnContext *knnCtx = ctx->knnCtx;
+    const processCursorMappingCallbackContext *ctx = (processCursorMappingCallbackContext *)privateData;
+    const HybridKnnContext *knnCtx = ctx->knnCtx;
     if (!knnCtx || knnCtx->kArgIndex < 0) {
         return;
     }
@@ -270,7 +270,7 @@ bool ProcessHybridCursorMappings(const MRCommand *cmd,
     atomic_init(&ctx->shardBarrier.numResponded, 0);
 
     // Pass HybridKnnCommandModifier if knnCtx is provided (for SHARD_K_RATIO optimization)
-    MRCommandModifier cmdModifier = knnCtx ? HybridKnnCommandModifier : NULL;
+    MRCommandModifier cmdModifier = knnCtx ? &HybridKnnCommandModifier : NULL;
 
     // Start iteration with shardCountBarrier_Init callback to set numShards
     // from IO thread
@@ -291,9 +291,9 @@ bool ProcessHybridCursorMappings(const MRCommand *cmd,
     size_t numShards;
     while ((numShards = atomic_load(&ctx->shardBarrier.numShards)) == 0 ||
            ctx->responseCount < numShards) {
-        pthread_cond_wait(ctx->completionCond, ctx->mutex); // NOSONAR: standard pthread cond_wait pattern
+        pthread_cond_wait(ctx->completionCond, ctx->mutex);
     }
-    pthread_mutex_unlock(ctx->mutex);
+    pthread_mutex_unlock(ctx->mutex); // NOSONAR: standard pthread cond_wait pattern, only one mutex is used
     bool success = true;
     if (array_len(ctx->errors)) {
         for (size_t i = 0; i < array_len(ctx->errors); i++) {
