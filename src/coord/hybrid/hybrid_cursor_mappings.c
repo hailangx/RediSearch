@@ -291,7 +291,7 @@ bool ProcessHybridCursorMappings(const MRCommand *cmd,
     size_t numShards;
     while ((numShards = atomic_load(&ctx->shardBarrier.numShards)) == 0 ||
            ctx->responseCount < numShards) {
-        pthread_cond_wait(ctx->completionCond, ctx->mutex);
+        pthread_cond_wait(ctx->completionCond, ctx->mutex); // NOSONAR: standard pthread cond_wait pattern
     }
     pthread_mutex_unlock(ctx->mutex);
     bool success = true;
